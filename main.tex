@@ -1,0 +1,130 @@
+\documentclass[12pt,a4paper]{article}
+
+% Pacotes básicos
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Configuração da página
+\geometry{
+    a4paper,
+    left=3cm,
+    right=2cm,
+    top=3cm,
+    bottom=2cm
+}
+
+% Configuração dos links
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+% Configuração para código em C
+\lstset{
+    language=C,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red!70!black},
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=8pt,
+    breaklines=true,
+    frame=single,
+    tabsize=4,
+    captionpos=b
+}
+
+\begin{document}
+
+\begin{center}
+    \Large \textbf{PSI3441 -- Atividade 3}\\[0.2cm]
+    \large \textbf{GPIO Registradores}\\[1cm]
+\end{center}
+
+\vspace{0.5cm}
+
+\noindent \textbf{Aluno:} Artur Mateo Freire de Jesus
+
+\noindent \textbf{Número USP:} 14745525
+
+\vspace{0.5cm}
+
+\noindent \textbf{Repositório:} 
+\url{https://github.com/Art-Mat/Timer}
+
+\vspace{0.8cm}
+
+\section*{Respostas, comentários e análises}
+
+O objetivo foi desenvolver um programa para controlar o LED verde da placa utilizando os registradores da GPIO, implementando assim um LED que pisca com um período de 2 segundos.
+
+O código utiliza quatro registradores para o controle do LED: SIM\_SCGC5, resposável por habilitar o clock da porta B; PCR19, o registrador de configuração do pino 19, responsável por definir como a GPIO a fonte do sinal; GPIOB\_PDDR, que define a direção do pino 19, nesse caso como saída; GPIOB\_PTOR, responsável pela troca do valor da saída.
+
+A função de espera é similar à fornecida no slide, porém foi necessário definir as variáveis de loop como volatile para evitar que o compilador otimizasse o código deletando esses loops completamente, visto que o objetivo era justamente haver esse atraso.
+
+\newpage
+
+\section*{Código \texttt{main.c}}
+
+\begin{lstlisting}[caption={Código principal da atividade -- main.c}]
+#include <zephyr/sys/util.h>
+
+#define SIM_SCGC5 (*((unsigned int*)0x40048038))
+#define PCR19 (*((unsigned int*)0x4004A04C))
+#define GPIOB_PDDR (*((unsigned int*)0x400FF054))
+#define GPIOB_PTOR (*((unsigned int*)0x400FF04C))
+
+#define WAIT_SECS 1
+
+void BlinkLed();
+void WaitFunction();
+
+int main(void)
+{
+    SIM_SCGC5 = 0x00000400;
+    GPIOB_PDDR = 0x00080000;
+    PCR19 = 0x00000100;
+
+    while(1)
+        BlinkLed();
+
+    return 0;
+}
+
+void BlinkLed()
+{
+    GPIOB_PTOR = (1 << 19);
+
+    WaitFunction();
+
+    GPIOB_PTOR = (1 << 19);
+
+    WaitFunction();
+}
+
+void WaitFunction()
+{
+    for(volatile uint16_t i = 0; i < WAIT_SECS * 1000; i++)
+    {
+        for(volatile uint16_t j = 0; j < 7000; j++)
+        {
+
+        }
+    }
+}
+
+\end{lstlisting}
+
+\section*{Conclusão}
+
+O projeto implementa um pisca LED com período de 2 segundos. Essa atividade foi crucial para o entendimento de como controlar o hardware diretamente pelos registradores especializados. A atividade foi realizada individualmente e o repositório do projeto foi disponibilizado publicamente no GitHub.
+
+\end{document}
